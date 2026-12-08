@@ -254,6 +254,11 @@ def parse_args():
                         metavar="initial_depth",
                         help="concatene les documents markdown en un seul fichier; initial_depth optionnel (par defaut: 0)")
     parser.add_argument("--no-root", action="store_true", help="le premier document n'est pas le document racine (utilise avec --concat-md)")
+    parser.add_argument(
+        "--strip-heading-numbers",
+        action="store_true",
+        help="supprime le premier mot des titres Markdown s'il commence par un chiffre (avec --concat-md)",
+    )
     parser.add_argument("--pdf", nargs="?", default=None, const="assises.yaml", 
                         metavar="METADATA_FILE",
                         help="produit un pdf a partir du markdown concatene; METADATA_FILE optionnel (par defaut: assises.yaml)")
@@ -284,7 +289,12 @@ def main():
         convert_docs_to_md(args.root_id)
     if args.concat_md:
         from concat_md import concat_md
-        concat_md(args.root_id, init_depth=int(args.concat_md), init_root=not args.no_root)
+        concat_md(
+            args.root_id,
+            init_depth=int(args.concat_md),
+            init_root=not args.no_root,
+            strip_heading_numbers=args.strip_heading_numbers,
+        )
     if args.pdf:
         metadata_path = Path(__file__).with_name(args.pdf)
         markdown_to_pdf_direct(

@@ -134,6 +134,10 @@ def markdown_to_pdf_direct(
         str(markdown_file),
         "--resource-path",
         str(document_dir),
+        "--lua-filter",
+        str(base_dir / "encart.lua"),
+        "--include-in-header",
+        str(base_dir / "encart.tex"),
     ]
 
     # Le moteur PDF n'est utile que pour une sortie PDF

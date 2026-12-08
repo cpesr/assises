@@ -40,12 +40,44 @@ def inline_to_markdown(items, plain_text=False):
     return "".join(result)
 
 
+def table_to_markdown(content):
+    """Convertit un tableau BlockNote simple en tableau Markdown."""
+    rows = []
+    for row in (content or {}).get("rows", []):
+        cells = []
+        for cell in row.get("cells", []):
+            inline_items = cell.get("content", []) if isinstance(cell, dict) else cell
+            markdown = inline_to_markdown(inline_items)
+            cells.append(" ".join(markdown.splitlines()).replace("|", r"\|"))
+        rows.append(cells)
+
+    column_count = max(map(len, rows), default=0)
+    if not column_count:
+        return ""
+
+    # Un tableau à barres verticales exige une ligne d'en-tête.
+    if not content.get("headerRows"):
+        rows.insert(0, [])
+    rows.insert(1, ["---"] * column_count)
+
+    return "\n".join(
+        "| " + " | ".join(row + [""] * (column_count - len(row))) + " |"
+        for row in rows
+    )
+
+
 def blocks_to_markdown(blocks, indent=0, image_url_mapper=None):
     """Convertit récursivement des blocs BlockNote en Markdown."""
     output = []
 
     for block in blocks or []:
         block_type = block.get("type")
+        if block_type == "table":
+            table = table_to_markdown(block.get("content"))
+            if table:
+                output.extend([table, "\n"])
+            continue
+
         children = block.get("children", [])
         content = inline_to_markdown(block.get("content", []))
 

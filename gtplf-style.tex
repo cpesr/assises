@@ -118,4 +118,12 @@
 
 \usepackage{booktabs}
 \usepackage{longtable}
+\usepackage{colortbl}
+
+\definecolor{tablebluepale}{HTML}{E3E5E8}
+\definecolor{tablebluemedium}{HTML}{C5CAD0}
+
+\AddToHook{env/longtable/begin}{%
+  \rowcolors{2}{tablebluepale}{tablebluemedium}%
+}
 

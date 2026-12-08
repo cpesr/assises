@@ -7,14 +7,17 @@ from assises_log import get_logger
 
 logger = get_logger(__name__)
 
-def concat_md(root_id, init_depth=0, init_root=True):
+def concat_md(root_id, init_depth=0, init_root=True, strip_heading_numbers=False):
     paths = data_paths(root_id)
     require_file(paths["tree"])
 
     tree = read_json(paths["tree"])
     chunks = []
 
-    heading_pattern = re.compile(r"^(#{1,6})(\s+.*)$")
+    heading_pattern = re.compile(r"^( {0,3})(#{1,6})([ \t]+)(.*)$")
+    heading_number_pattern = re.compile(r"^\d\S*[ \t]+")
+    encart_pattern = re.compile(r"^Encart[ \t]+[—-][ \t]+(.+?)\s*$")
+    fence_pattern = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")
     title_line_pattern = re.compile(r"^#\s+(.+?)\s*$")
     author_line_pattern = re.compile(
         r"^(?:\*\*|\*|__|_)?\s*[Pp]ar\s+(.+?)\s*(?:\*\*|\*|__|_)?\s*$"
@@ -53,7 +56,7 @@ def concat_md(root_id, init_depth=0, init_root=True):
         title_idx = next_non_empty_index(0)
         if title_idx is not None:
             first_match = title_line_pattern.match(lines[title_idx])
-            if first_match:
+            if first_match and not encart_pattern.match(first_match.group(1)):
                 extracted_title = first_match.group(1).strip()
                 consume_heading = True
             else:
@@ -95,29 +98,52 @@ def concat_md(root_id, init_depth=0, init_root=True):
 {body}
 """
 
-    def shift_headings(markdown, depth):
-        if depth == 0:
-            return markdown
-
+    def transform_headings(markdown, depth):
         lines = []
-        in_code_block = False
+        open_fence = ""
+        in_encart = False
 
         for line in markdown.splitlines():
-            stripped = line.lstrip()
-            if stripped.startswith("```") or stripped.startswith("~~~"):
-                in_code_block = not in_code_block
+            fence_match = fence_pattern.match(line)
+            if fence_match:
+                marker, suffix = fence_match.groups()
+                if not open_fence:
+                    open_fence = marker
+                elif marker.startswith(open_fence) and not suffix.strip():
+                    open_fence = ""
                 lines.append(line)
                 continue
 
-            if not in_code_block:
+            if not open_fence:
                 match = heading_pattern.match(line)
                 if match:
-                    level = min(6, len(match.group(1)) + depth)
-                    if level > 0 and len(match.group(2).strip()) > 0:
-                        lines.append("#" * level + match.group(2))
+                    indent, hashes, spacing, title = match.groups()
+                    if not title.strip():
+                        if depth == 0:
+                            lines.append(line)
+                        continue
+
+                    if in_encart:
+                        lines.extend(["", ":::", ""])
+                        in_encart = False
+
+                    level = min(6, len(hashes) + depth)
+                    if strip_heading_numbers:
+                        title = heading_number_pattern.sub("", title, count=1)
+                    encart_match = encart_pattern.match(title)
+                    if encart_match:
+                        encart_title = re.sub(r"[ \t]+#+$", "", encart_match.group(1))
+                        encart_title = encart_title.replace("\\", "\\\\").replace('"', r'\"')
+                        lines.extend(["", f'::: {{.encart title="{encart_title}"}}', ""])
+                        in_encart = True
+                    elif level > 0 and title.strip():
+                        lines.append(indent + "#" * level + spacing + title)
                     continue
 
             lines.append(line)
+
+        if in_encart:
+            lines.extend(["", ":::"])
 
         return "\n".join(lines)
 
@@ -131,10 +157,7 @@ def concat_md(root_id, init_depth=0, init_root=True):
         content = content.replace("](../img/", "](img/")
         if not is_root:
             content = normalize_first_lines(content, doc_id, node.get("title", ""))
-        if is_root:
-            chunks.append(content)
-        else:
-            chunks.append(shift_headings(content, depth))
+        chunks.append(transform_headings(content, 0 if is_root else depth))
 
         for child in node["children"]:
             walk(child, 0 if is_root else depth + 1, is_root=False)
