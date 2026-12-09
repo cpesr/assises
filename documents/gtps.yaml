@@ -11,6 +11,9 @@ docs:
 
 pandoc:
   output-file: Assises-RapportInformation-GTPS.pdf
+  citeproc: true
+  metadata-files:
+    - ${.}/gtps-bibliographie.yaml
 
   metadata:
     title: "Propositions de réforme stratégique et structurelle de l'enseignement supérieur"

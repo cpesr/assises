@@ -1,0 +1,6 @@
+bibliography:
+  - rendu/assets/LCAP.bib
+  - rendu/assets/BacBlanquer.bib
+  - rendu/assets/ORE.bib
+reference-section-title: Références
+nocite: '@*'
