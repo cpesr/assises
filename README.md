@@ -79,8 +79,11 @@ python assises_doc_maker.py "$RACINE" --tex assises-actes.yaml
 
 - `--concat-md` assemble le Markdown avec une profondeur initiale de `0` par défaut.
 - Ajoutez `--strip-heading-numbers` à `--concat-md 0` pour supprimer la numérotation existante avant celle de Pandoc. Dans les titres `#` à `######`, tout premier mot qui commence par un chiffre est retiré avec l’espace qui le suit. Ainsi, `## 1.3.bis. Titre` devient `## Titre` et une année en début de titre est également retirée. L’option s’applique au Markdown assemblé, en dehors des blocs de code.
-- Ajoutez `--no-root` pour appliquer au premier document le même traitement qu’aux sous-documents. Il reste inclus dans le résultat. Dans ce mode, `--concat-md 1 --no-root` décale ses titres d’un niveau et augmente le décalage à chaque niveau de l’arbre.
-- Pour chaque document traité comme un sous-document, l’assemblage lit le titre dans la première ligne non vide si elle commence par `# `, puis l’auteur dans la ligne non vide suivante si elle commence par `Par `. À défaut, il utilise le titre enregistré dans l’arbre, qui peut suivre la forme `Auteur - Titre`.
+- Utilisez `--root-mode` avec `--concat-md`, ou `root-mode` sous `docs` dans le YAML. La ligne de commande est prioritaire.
+  - `preserve` conserve les niveaux de titre du document racine et applique la numérotation Pandoc habituelle. C’est le mode par défaut.
+  - `unnumbered` conserve les niveaux de titre du document racine et marque ses titres avec `{.unnumbered}`.
+  - `document` applique à la racine le même traitement qu’aux sous-documents. Par exemple, `--concat-md 1 --root-mode document` décale ses titres d’un niveau et augmente le décalage à chaque niveau de l’arbre.
+- `extract-document-authors: true` sous `docs` (ou `--extract-document-authors`) active le formalisme des actes. Pour chaque document traité comme un sous-document, l’assemblage lit le titre dans la première ligne non vide si elle commence par `# `, puis l’auteur dans la ligne non vide suivante si elle commence par `Par `. À défaut, il utilise le titre enregistré dans l’arbre, qui peut suivre la forme `Auteur - Titre`. L’extraction est désactivée par défaut.
 - Les fichiers [assises-actes.yaml](documents/assises-actes.yaml) et [gtplf.yaml](documents/gtplf.yaml) définissent les étapes et le rendu des actes et du rapport GTPLF. Le script cherche les fichiers nommés sur la ligne de commande dans `documents/`. Les options `--pdf` et `--tex` prennent le fichier de `--config` par défaut. Sans `--config`, indiquez le fichier de rendu explicitement ou fournissez un fichier `documents/assises.yaml`.
 
 ```bash
@@ -89,9 +92,9 @@ python assises_doc_maker.py --help
 
 Pour les rapports GTPLF et GTPS, la couverture utilise directement les champs `title`, `subtitle`, `author` et `date` de `pandoc.metadata`. Le sous-titre est facultatif. En pied de page, les auteurs et le contact précèdent la mention des Assises. Renseignez une entrée par auteur ou ligne de contact.
 
-## Encarts, recommandations et propositions dans le Markdown
+## Encarts, recommandations, propositions et amendements dans le Markdown
 
-Les blocs `.encart`, `.recommandation` et `.proposition` deviennent des encadrés LaTeX `tcolorbox` dans les exports `--tex` et `--pdf`. Ils apparaissent respectivement en bleu, en vert et en violet. Le titre est facultatif. Le contenu accepte la mise en forme Markdown et peut s’étendre sur plusieurs pages. Le PDF requiert le paquet LaTeX `tcolorbox`.
+Les blocs `.encart`, `.recommandation`, `.proposition` et `.amendement` deviennent des encadrés LaTeX `tcolorbox` dans les exports `--tex` et `--pdf`. Ils apparaissent respectivement en bleu, en vert, en violet et en orange foncé. La barre de titre affiche le type et son numéro, suivis du titre si celui-ci est renseigné, comme dans « Recommandation 1 : Pérenniser les archives ». Chaque type a son propre compteur, qui repart à 1 après chaque titre Markdown de niveau 1 (`#`). Le contenu accepte la mise en forme Markdown et peut s’étendre sur plusieurs pages. Le PDF requiert le paquet LaTeX `tcolorbox`.
 
 ```markdown
 ::: {.encart title="Risque de perte de données"}
@@ -100,3 +103,5 @@ Texte de l'encart
 ```
 
 Lors de `--concat-md`, les titres `### Encart — Risque de perte de données`, `# Recommandation — Pérenniser les archives` et `# Proposition — Créer un comité` ouvrent les mêmes blocs. Un tiret simple (`-`) peut remplacer le tiret cadratin (`—`). Le marqueur fonctionne avec un à six `#`, avec ou sans espace après les `#`. L’encadré se ferme au titre suivant, quel que soit son niveau, ou à la fin du fichier Markdown source. Les exemples dans les blocs de code sont préservés.
+
+Les titres déjà numérotés comme `### 1.3.3. Proposition 3 — Créer un comité` ou `#### 2.1.1.1. Amendement - Amendement de suppressions coordonnées` sont également reconnus. Les numéros du titre source sont remplacés par celui du compteur de l’encadré.

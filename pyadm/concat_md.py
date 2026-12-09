@@ -7,7 +7,10 @@ from .assises_log import get_logger
 
 logger = get_logger(__name__)
 
-def concat_md(root_id, init_depth=0, init_root=True, strip_heading_numbers=False):
+def concat_md(
+    root_id, init_depth=0, strip_heading_numbers=False, *,
+    root_mode="preserve", extract_document_authors=False,
+):
     paths = data_paths(root_id)
     require_file(paths["tree"])
 
@@ -18,13 +21,14 @@ def concat_md(root_id, init_depth=0, init_root=True, strip_heading_numbers=False
         "Encart": "encart",
         "Recommandation": "recommandation",
         "Proposition": "proposition",
+        "Amendement": "amendement",
     }
     box_labels = "|".join(box_classes)
-    box_separator = r"[ \t]+[—-]"
-    heading_pattern = re.compile(
-        rf"^( {{0,3}})(#{{1,6}})([ \t]+|(?=(?:{box_labels}){box_separator}(?:[ \t]|$)))(.*)$"
+    heading_pattern = re.compile(r"^( {0,3})(#{1,6})([ \t]*)(.*)$")
+    box_pattern = re.compile(
+        rf"^(?:\d+(?:\.\d+)*\.?[ \t]+)?({box_labels})"
+        r"(?:[ \t]+\d+)?[ \t]+[—-](?:[ \t]+(.*?))?\s*$"
     )
-    box_pattern = re.compile(rf"^({box_labels}){box_separator}(?:[ \t]+(.*?))?\s*$")
     heading_number_pattern = re.compile(r"^\d\S*[ \t]+")
     fence_pattern = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")
     title_line_pattern = re.compile(r"^#\s+(.+?)\s*$")
@@ -99,7 +103,6 @@ def concat_md(root_id, init_depth=0, init_root=True, strip_heading_numbers=False
             body_start = author_idx + 1
 
         body = "\n".join(lines[body_start:]).lstrip("\n")
-        body = body.replace("# Références","# Références {.unnumbered}",)        
         
         return f"""
 # {extracted_title}{f' {{author="{extracted_author}"}}' if extracted_author else ""}
@@ -107,7 +110,7 @@ def concat_md(root_id, init_depth=0, init_root=True, strip_heading_numbers=False
 {body}
 """
 
-    def transform_headings(markdown, depth):
+    def transform_headings(markdown, depth, unnumbered=False):
         lines = []
         open_fence = ""
         in_box = False
@@ -127,6 +130,15 @@ def concat_md(root_id, init_depth=0, init_root=True, strip_heading_numbers=False
                 match = heading_pattern.match(line)
                 if match:
                     indent, hashes, spacing, title = match.groups()
+                    heading_title = title
+                    if strip_heading_numbers:
+                        heading_title = heading_number_pattern.sub("", title, count=1)
+                    box_match = box_pattern.match(title)
+                    if not box_match and strip_heading_numbers and spacing:
+                        box_match = box_pattern.match(heading_title)
+                    if not spacing and not box_match:
+                        lines.append(line)
+                        continue
                     if not title.strip():
                         if depth == 0:
                             lines.append(line)
@@ -137,9 +149,6 @@ def concat_md(root_id, init_depth=0, init_root=True, strip_heading_numbers=False
                         in_box = False
 
                     level = min(6, len(hashes) + depth)
-                    if strip_heading_numbers:
-                        title = heading_number_pattern.sub("", title, count=1)
-                    box_match = box_pattern.match(title)
                     if box_match:
                         label, box_title = box_match.groups()
                         box_title = re.sub(r"(?:^|[ \t]+)#+$", "", box_title or "")
@@ -147,8 +156,16 @@ def concat_md(root_id, init_depth=0, init_root=True, strip_heading_numbers=False
                         attributes = f' title="{box_title}"' if box_title else ""
                         lines.extend(["", f"::: {{.{box_classes[label]}{attributes}}}", ""])
                         in_box = True
-                    elif level > 0 and title.strip():
-                        lines.append(indent + "#" * level + spacing + title)
+                    elif level > 0 and heading_title.strip():
+                        if unnumbered:
+                            heading_title = re.sub(r"[ \t]+#+[ \t]*$", "", heading_title).rstrip()
+                            attributes = re.search(r"[ \t]+\{([^{}]*)\}$", heading_title)
+                            if attributes:
+                                if ".unnumbered" not in attributes[1].split():
+                                    heading_title = heading_title[:-1] + " .unnumbered}"
+                            else:
+                                heading_title += " {.unnumbered}"
+                        lines.append(indent + "#" * level + spacing + heading_title)
                     continue
 
             lines.append(line)
@@ -167,12 +184,17 @@ def concat_md(root_id, init_depth=0, init_root=True, strip_heading_numbers=False
         content = md_path.read_text().strip()
         content = content.replace("](../img/", "](img/")
         if not is_root:
-            content = normalize_first_lines(content, doc_id, node.get("title", ""))
-        chunks.append(transform_headings(content, 0 if is_root else depth))
+            if extract_document_authors:
+                content = normalize_first_lines(content, doc_id, node.get("title", ""))
+            content = content.replace("# Références", "# Références {.unnumbered}")
+        chunks.append(transform_headings(
+            content, 0 if is_root else depth,
+            unnumbered=is_root and root_mode == "unnumbered",
+        ))
 
         for child in node["children"]:
             walk(child, 0 if is_root else depth + 1, is_root=False)
 
-    walk(tree, depth=init_depth, is_root=init_root)
+    walk(tree, depth=init_depth, is_root=root_mode != "document")
 
     paths["document_md"].write_text("\n\n".join(chunks) + "\n")

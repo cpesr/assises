@@ -5,6 +5,7 @@ docs:
   retrieve-images: true
   md: true
   concat-md: 0
+  extract-document-authors: true
   pdf: true
 
 pandoc:

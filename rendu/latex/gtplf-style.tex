@@ -47,6 +47,14 @@
 
 \usepackage{titlesec}
 
+\ifdefined\chapter
+  \titleformat{\chapter}[hang]
+    {\titlefont\LARGE\bfseries}
+    {\thechapter.}
+    {0.5em}
+    {}
+\fi
+
 \titleformat{\section}
   {\titlefont\Large\bfseries}
   {\thesection.}
@@ -120,10 +128,10 @@
 \usepackage{longtable}
 \usepackage{colortbl}
 
-\definecolor{tablebluepale}{HTML}{E3E5E8}
-\definecolor{tablebluemedium}{HTML}{C5CAD0}
+\definecolor{tableblueverylight}{HTML}{EDF7FF}
+\definecolor{tablebluelight}{HTML}{C4E4FF}
 
 \AddToHook{env/longtable/begin}{%
-  \rowcolors{2}{tablebluepale}{tablebluemedium}%
+  \rowcolors{2}{tableblueverylight}{tablebluelight}%
 }
 

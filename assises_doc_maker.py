@@ -295,16 +295,25 @@ def parse_retrieve_docs_args(values):
     return mode, doc_ids
 
 
+ROOT_MODES = ("preserve", "unnumbered", "document")
+
+
 def apply_docs_config(parser, args, docs):
     action_flags = ("retrieve_tree", "retrieve_images", "md", "pdf", "tex")
-    modifiers = ("no_root", "strip_heading_numbers")
+    modifiers = ("strip_heading_numbers", "extract_document_authors")
     known_keys = {
         key.replace("_", "-")
-        for key in (*action_flags, *modifiers, "root_id", "retrieve_docs", "concat_md")
+        for key in (*action_flags, *modifiers, "root_id", "retrieve_docs", "concat_md", "root_mode")
     }
     unknown_keys = docs.keys() - known_keys
     if unknown_keys:
         parser.error(f"options inconnues dans docs : {', '.join(sorted(map(str, unknown_keys)))}")
+
+    root_mode = docs.get("root-mode", "preserve")
+    if root_mode not in ROOT_MODES:
+        parser.error(f"docs.root-mode doit être l'une de ces valeurs : {', '.join(ROOT_MODES)}.")
+    if args.root_mode is None:
+        args.root_mode = root_mode
 
     for key in (*action_flags, *modifiers):
         value = docs.get(key.replace("_", "-"), False)
@@ -361,11 +370,19 @@ def parse_args():
     parser.add_argument("--concat-md", nargs="?", const=0, type=int,
                         metavar="initial_depth",
                         help="concatene les documents markdown en un seul fichier; initial_depth optionnel (par defaut: 0)")
-    parser.add_argument("--no-root", action="store_true", help="le premier document n'est pas le document racine (utilise avec --concat-md)")
+    parser.add_argument(
+        "--root-mode", choices=ROOT_MODES,
+        help="traitement du document racine avec --concat-md (par défaut : preserve)",
+    )
     parser.add_argument(
         "--strip-heading-numbers",
         action="store_true",
         help="supprime le premier mot des titres Markdown s'il commence par un chiffre (avec --concat-md)",
+    )
+    parser.add_argument(
+        "--extract-document-authors",
+        action="store_true",
+        help="extrait les titres et auteurs selon le formalisme des actes (avec --concat-md)",
     )
     parser.add_argument("--pdf", nargs="?", const=True, metavar="FICHIER.yaml",
                         help="produit un PDF; utilise le YAML de --config si aucun fichier n'est indiqué")
@@ -413,8 +430,9 @@ def main():
         concat_md(
             args.root_id,
             init_depth=args.concat_md,
-            init_root=not args.no_root,
             strip_heading_numbers=args.strip_heading_numbers,
+            root_mode=args.root_mode or "preserve",
+            extract_document_authors=args.extract_document_authors,
         )
     if args.pdf:
         convert_pdf(args.root_id, args.pdf)

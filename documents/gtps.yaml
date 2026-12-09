@@ -5,7 +5,7 @@ docs:
   retrieve-images: true
   md: true
   concat-md: 0
-  no-root: false
+  root-mode: unnumbered
   strip-heading-numbers: true
   pdf: true
 
@@ -22,7 +22,7 @@ pandoc:
     date: "DÉCEMBRE 2026"
 
   variables:
-    documentclass: article
+    documentclass: report
     classoption:
       - openany
 
@@ -30,9 +30,9 @@ pandoc:
     fontsize: 11pt
 
     geometry:
-      - top=25mm
-      - bottom=25mm
-      - inner=25mm
+      - top=22mm
+      - bottom=22mm
+      - inner=20mm
       - outer=20mm
 
     colorlinks: true
@@ -56,4 +56,4 @@ pandoc:
   filters:
     - rendu/filtres/backpage.lua
 
-  #top-level-division: section
+  top-level-division: chapter
