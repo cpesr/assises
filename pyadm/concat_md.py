@@ -20,6 +20,8 @@ def concat_md(
     box_classes = {
         "Encart": "encart",
         "Recommandation": "recommandation",
+        "Recommandation subsidiaire": "recommandation-subsidiaire",
+        "Recommandation subsidaire": "recommandation-subsidiaire",
         "Proposition": "proposition",
         "Proposition subsidiaire": "proposition-subsidiaire",
         "Amendement": "amendement",

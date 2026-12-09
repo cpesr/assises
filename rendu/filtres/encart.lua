@@ -3,6 +3,7 @@ traverse = "topdown"
 local box_types = {
   {class = "encart", label = "Encart"},
   {class = "recommandation", label = "Recommandation"},
+  {class = "recommandation-subsidiaire", label = "Recommandation subsidiaire"},
   {class = "proposition", label = "Proposition"},
   {class = "proposition-subsidiaire", label = "Proposition subsidiaire"},
   {class = "amendement", label = "Amendement"},
