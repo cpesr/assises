@@ -21,13 +21,15 @@ def concat_md(
         "Encart": "encart",
         "Recommandation": "recommandation",
         "Proposition": "proposition",
+        "Proposition subsidiaire": "proposition-subsidiaire",
         "Amendement": "amendement",
+        "Chantier prospectif": "chantier-prospectif",
     }
     box_labels = "|".join(box_classes)
     heading_pattern = re.compile(r"^( {0,3})(#{1,6})([ \t]*)(.*)$")
     box_pattern = re.compile(
         rf"^(?:\d+(?:\.\d+)*\.?[ \t]+)?({box_labels})"
-        r"(?:[ \t]+\d+)?[ \t]+[—-](?:[ \t]+(.*?))?\s*$"
+        r"(?:[ \t]+\d+)?[ \t]+(?:—|---|-)(?:[ \t]+(.*?))?\s*$"
     )
     heading_number_pattern = re.compile(r"^\d\S*[ \t]+")
     fence_pattern = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")
@@ -113,7 +115,12 @@ def concat_md(
     def transform_headings(markdown, depth, unnumbered=False):
         lines = []
         open_fence = ""
-        in_box = False
+        box_levels = []
+
+        def close_boxes(heading_level):
+            while box_levels and box_levels[-1] >= heading_level:
+                marker = ":" * (9 - box_levels.pop())
+                lines.extend(["", marker, ""])
 
         for line in markdown.splitlines():
             fence_match = fence_pattern.match(line)
@@ -127,6 +134,9 @@ def concat_md(
                 continue
 
             if not open_fence:
+                if line.rstrip() == r"\newpage":
+                    close_boxes(1)
+
                 match = heading_pattern.match(line)
                 if match:
                     indent, hashes, spacing, title = match.groups()
@@ -144,18 +154,19 @@ def concat_md(
                             lines.append(line)
                         continue
 
-                    if in_box:
-                        lines.extend(["", ":::", ""])
-                        in_box = False
+                    heading_level = len(hashes)
+                    close_boxes(heading_level)
 
-                    level = min(6, len(hashes) + depth)
+                    level = min(6, heading_level + depth)
                     if box_match:
                         label, box_title = box_match.groups()
                         box_title = re.sub(r"(?:^|[ \t]+)#+$", "", box_title or "")
                         box_title = box_title.replace("\\", "\\\\").replace('"', r'\"')
                         attributes = f' title="{box_title}"' if box_title else ""
-                        lines.extend(["", f"::: {{.{box_classes[label]}{attributes}}}", ""])
-                        in_box = True
+                        # Les clôtures extérieures sont plus longues que les clôtures imbriquées.
+                        marker = ":" * (9 - heading_level)
+                        lines.extend(["", f"{marker} {{.{box_classes[label]}{attributes}}}", ""])
+                        box_levels.append(heading_level)
                     elif level > 0 and heading_title.strip():
                         if unnumbered:
                             heading_title = re.sub(r"[ \t]+#+[ \t]*$", "", heading_title).rstrip()
@@ -170,8 +181,7 @@ def concat_md(
 
             lines.append(line)
 
-        if in_box:
-            lines.extend(["", ":::"])
+        close_boxes(1)
 
         return "\n".join(lines)
 

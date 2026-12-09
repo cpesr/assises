@@ -4,7 +4,9 @@
 \definecolor{encartblue}{HTML}{162941}
 \definecolor{recommandationgreen}{HTML}{245847}
 \definecolor{propositionpurple}{HTML}{654070}
+\colorlet{propositionsubsidiairepurple}{propositionpurple!78!white}
 \definecolor{amendementorange}{HTML}{854321}
+\definecolor{chantierprospectifblue}{HTML}{24555F}
 
 \tcbset{
   assises box/.style={
@@ -19,5 +21,7 @@
   assises encart/.style={assises box=encartblue},
   assises recommandation/.style={assises box=recommandationgreen},
   assises proposition/.style={assises box=propositionpurple},
+  assises proposition-subsidiaire/.style={assises box=propositionsubsidiairepurple},
   assises amendement/.style={assises box=amendementorange},
+  assises chantier-prospectif/.style={assises box=chantierprospectifblue},
 }

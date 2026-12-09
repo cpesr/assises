@@ -4,7 +4,9 @@ local box_types = {
   {class = "encart", label = "Encart"},
   {class = "recommandation", label = "Recommandation"},
   {class = "proposition", label = "Proposition"},
+  {class = "proposition-subsidiaire", label = "Proposition subsidiaire"},
   {class = "amendement", label = "Amendement"},
+  {class = "chantier-prospectif", label = "Chantier prospectif"},
 }
 local counters = {}
 
@@ -43,5 +45,6 @@ function Div(div)
 
   div.content:insert(1, pandoc.RawBlock("latex", "\\begin{tcolorbox}[" .. options .. "]"))
   div.content:insert(pandoc.RawBlock("latex", "\\end{tcolorbox}"))
-  return div.content
+  -- Garder un Div pour que le parcours traite aussi les encarts imbriqués.
+  return pandoc.Div(div.content)
 end

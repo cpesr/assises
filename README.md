@@ -92,9 +92,9 @@ python assises_doc_maker.py --help
 
 Pour les rapports GTPLF et GTPS, la couverture utilise directement les champs `title`, `subtitle`, `author` et `date` de `pandoc.metadata`. Le sous-titre est facultatif. En pied de page, les auteurs et le contact précèdent la mention des Assises. Renseignez une entrée par auteur ou ligne de contact.
 
-## Encarts, recommandations, propositions et amendements dans le Markdown
+## Encadrés dans le Markdown
 
-Les blocs `.encart`, `.recommandation`, `.proposition` et `.amendement` deviennent des encadrés LaTeX `tcolorbox` dans les exports `--tex` et `--pdf`. Ils apparaissent respectivement en bleu, en vert, en violet et en orange foncé. La barre de titre affiche le type et son numéro, suivis du titre si celui-ci est renseigné, comme dans « Recommandation 1 : Pérenniser les archives ». Chaque type a son propre compteur, qui repart à 1 après chaque titre Markdown de niveau 1 (`#`). Le contenu accepte la mise en forme Markdown et peut s’étendre sur plusieurs pages. Le PDF requiert le paquet LaTeX `tcolorbox`.
+Les blocs `.encart`, `.recommandation`, `.proposition`, `.proposition-subsidiaire`, `.amendement` et `.chantier-prospectif` deviennent des encadrés LaTeX `tcolorbox` dans les exports `--tex` et `--pdf`. Ils apparaissent respectivement en bleu, en vert, en violet, en violet clair, en orange foncé et en bleu pétrole. La barre de titre affiche le type et son numéro, suivis du titre si celui-ci est renseigné, comme dans « Recommandation 1 : Pérenniser les archives ». Chaque type a son propre compteur, qui repart à 1 après chaque titre Markdown de niveau 1 (`#`). Le contenu accepte la mise en forme Markdown et peut s’étendre sur plusieurs pages. Le PDF requiert le paquet LaTeX `tcolorbox`.
 
 ```markdown
 ::: {.encart title="Risque de perte de données"}
@@ -102,6 +102,6 @@ Texte de l'encart
 :::
 ```
 
-Lors de `--concat-md`, les titres `### Encart — Risque de perte de données`, `# Recommandation — Pérenniser les archives` et `# Proposition — Créer un comité` ouvrent les mêmes blocs. Un tiret simple (`-`) peut remplacer le tiret cadratin (`—`). Le marqueur fonctionne avec un à six `#`, avec ou sans espace après les `#`. L’encadré se ferme au titre suivant, quel que soit son niveau, ou à la fin du fichier Markdown source. Les exemples dans les blocs de code sont préservés.
+Lors de `--concat-md`, les titres `### Encart — Risque de perte de données`, `# Recommandation — Pérenniser les archives`, `# Proposition — Créer un comité`, `# Proposition subsidiaire — Prévoir une transition` et `# Chantier prospectif — Explorer de nouvelles pistes` ouvrent les mêmes blocs. Le séparateur peut être un tiret cadratin (`—`), un tiret simple (`-`) ou trois tirets (`---`). Le marqueur fonctionne avec un à six `#`, avec ou sans espace après les `#`. L’encadré se ferme au titre suivant, quel que soit son niveau, ou à la fin du fichier Markdown source. Les exemples dans les blocs de code sont préservés.
 
 Les titres déjà numérotés comme `### 1.3.3. Proposition 3 — Créer un comité` ou `#### 2.1.1.1. Amendement - Amendement de suppressions coordonnées` sont également reconnus. Les numéros du titre source sont remplacés par celui du compteur de l’encadré.
