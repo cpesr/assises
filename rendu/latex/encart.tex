@@ -1,0 +1,20 @@
+\usepackage{tcolorbox}
+\tcbuselibrary{breakable}
+
+\definecolor{encartblue}{HTML}{162941}
+\definecolor{recommandationgreen}{HTML}{245847}
+\definecolor{propositionpurple}{HTML}{654070}
+
+\tcbset{
+  assises box/.style={
+    breakable,
+    colback=#1!6!white,
+    colframe=#1,
+    colbacktitle=#1,
+    coltitle=white,
+    fonttitle=\bfseries,
+  },
+  assises encart/.style={assises box=encartblue},
+  assises recommandation/.style={assises box=recommandationgreen},
+  assises proposition/.style={assises box=propositionpurple},
+}

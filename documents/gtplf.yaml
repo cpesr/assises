@@ -1,0 +1,56 @@
+docs:
+  root-id: 592a25a4-14d3-46ba-90c9-462aa90fbf8d
+  retrieve-tree: true
+  retrieve-docs: resume
+  retrieve-images: true
+  md: true
+  concat-md: 0
+  pdf: true
+
+pandoc:
+  output-file: Assises-RapportInformation-GTPLF.pdf
+
+  metadata:
+    title: "Rapport d’information à la représentation nationale portant sur le budget ESR dans le projet de loi de finances 2027"
+    author:
+      - Groupe de Travail sur Projet de Loi de Finances 2027
+      - contact@asur.fr
+
+    date: "04-10-2026"
+
+  variables:
+    documentclass: article
+    classoption:
+      - openany
+
+    papersize: a4
+    fontsize: 11pt
+
+    geometry:
+      - top=25mm
+      - bottom=25mm
+      - inner=30mm
+      - outer=25mm
+
+    colorlinks: true
+    linkcolor: black
+    urlcolor: blue
+
+  #toc: true
+  toc-depth: 0
+  number-sections: true
+
+  include-in-header:
+    - rendu/latex/gtplf-style.tex
+    - rendu/latex/cover-style.tex
+
+  include-before-body:
+    - rendu/latex/gtplf-frontpage-bis.tex
+
+  #include-after-body:
+  #  - rendu/latex/gtplf-backpage.tex
+
+  filters:
+    - rendu/filtres/backpage.lua
+
+  #top-level-division: section

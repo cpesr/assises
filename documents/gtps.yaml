@@ -1,0 +1,59 @@
+docs:
+  root-id: 59366177-4ac3-4b7d-8728-cb789b1a9e9a
+  retrieve-tree: true
+  retrieve-docs: all
+  retrieve-images: true
+  md: true
+  concat-md: 0
+  no-root: false
+  strip-heading-numbers: true
+  pdf: true
+
+pandoc:
+  output-file: Assises-RapportInformation-GTPS.pdf
+
+  metadata:
+    title: "Propositions de réforme stratégique et structurelle de l'enseignement supérieur"
+    subtitle: "relatives au projet de loi relatif à la régulation de l'enseignement supérieur privé et aux modifications du continuum -3/+3"
+    author: 
+      - Groupe de travail sur Parcoursup 
+      - et la stratégie nationale d'enseignement supérieur
+
+    date: "DÉCEMBRE 2026"
+
+  variables:
+    documentclass: article
+    classoption:
+      - openany
+
+    papersize: a4
+    fontsize: 11pt
+
+    geometry:
+      - top=25mm
+      - bottom=25mm
+      - inner=25mm
+      - outer=20mm
+
+    colorlinks: true
+    linkcolor: black
+    urlcolor: blue
+
+  #toc: true
+  toc-depth: 0
+  number-sections: true
+
+  include-in-header:
+    - rendu/latex/gtplf-style.tex
+    - rendu/latex/cover-style.tex
+
+  include-before-body:
+    - rendu/latex/gtplf-frontpage-bis.tex
+
+  #include-after-body:
+  #  - rendu/latex/gtplf-backpage.tex
+
+  filters:
+    - rendu/filtres/backpage.lua
+
+  #top-level-division: section

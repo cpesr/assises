@@ -100,18 +100,25 @@
 % Footer commun
 % ------------------------------------------------------------
 
+% Pandoc renseigne le titre, le sous-titre, les auteurs et la date
+% avant la composition de la couverture.
+\newcommand{\coversubtitletext}{}
+\providecommand{\subtitle}[1]{\renewcommand{\coversubtitletext}{#1}}
+
+\makeatletter
 \newcommand{\coverfooter}{%
 
-  % Assises + groupe de travail
+  % Mention des Assises
   \node[
     anchor=south west,
     inner sep=0pt,
     text=white,
     align=left,
+    text width=135mm,
     font=\sffamily
   ] at (13,17.5) {%
     {\fontsize{16}{18}\selectfont\bfseries
-     Assises pour l'Université et pour la Recherche}
+     Assises pour l’Université et pour la Recherche}
   };
 
   % Date
@@ -122,10 +129,11 @@
     font=\sffamily\fontsize{16}{18}\selectfont
   ] at (193.5,17.5) {%
     \addfontfeatures{LetterSpace=10}%
-    OCTOBRE 2026%
+    \@date%
   };
 }
 
+\makeatother
 
 % ------------------------------------------------------------
 % Email vertical
@@ -138,7 +146,7 @@
     inner sep=0pt,
     text=coverblue,
     font=\sffamily\fontsize{14}{16}\selectfont
-  ] at (206.2,8.5) {%
+  ] at (206.2,8) {%
     assises@agorasur.fr%
   };
 }
@@ -171,7 +179,7 @@
     \includegraphics[
       width=210mm,
       height=297mm
-    ]{vague.pdf}%
+    ]{rendu/assets/vague.pdf}%
   };
 }
 

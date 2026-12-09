@@ -17,29 +17,29 @@
 
 \coverheader{RAPPORT D’INFORMATION À LA REPRÉSENTATION NATIONALE}
 
-\coverfooter
-
-\coveremail
-
-
 % ============================================================
 % TITRE
 % ============================================================
 
+\makeatletter
 \node[
-  anchor=north west,
+  anchor=north,
   inner sep=0pt,
   text=white,
-  text width=182mm,
+  text width=174mm,
   align=center,
-  font=\titlefont\bfseries\fontsize{30}{32}\selectfont
-] at (12,252) {%
-  Projet de Loi de Finances 2027\\
-	\vspace{1em}
-  Budget de l'Enseignement\\
-  Supérieur et de la Recherche%
+  font=\titlefont\bfseries\fontsize{25}{28}\selectfont
+] at (105,252) {%
+  \hyphenpenalty=10000\relax
+  \exhyphenpenalty=10000\relax
+  \@title\par
+  \ifx\coversubtitletext\empty\else
+    \vspace{5mm}
+    {\mdseries\fontsize{17}{21}\selectfont
+     \coversubtitletext\par}%
+  \fi
 };
-
+\makeatother
 
 
 % ============================================================
@@ -47,6 +47,22 @@
 % ============================================================
 
 \coverwave{0}{4}
+\coverfooter
+
+\makeatletter
+\node[
+  anchor=south west,
+  inner sep=0pt,
+  text=white,
+  align=left,
+  text width=177mm,
+  font=\sffamily\fontsize{14}{17}\selectfont
+] at (13,24.5) {%
+  \def\and{\par}%
+  \@author\par
+};
+\makeatother
+\coveremail
 
 
 % ============================================================
@@ -59,7 +75,7 @@
 ] at (105,124) {%
   \includegraphics[
     width=92mm
-  ]{hibou.pdf}%
+  ]{rendu/assets/hibou.pdf}%
 };
 
 
@@ -72,6 +88,6 @@
 
 \clearpage
 
-\input{participants.tex}
+\input{rendu/latex/participants.tex}
 
 \clearpage

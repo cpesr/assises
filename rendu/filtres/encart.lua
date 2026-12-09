@@ -1,9 +1,19 @@
 function Div(div)
-  if FORMAT ~= "latex" or not div.classes:includes("encart") then
+  if FORMAT ~= "latex" then
     return nil
   end
 
-  local options = "assises encart"
+  local options
+  for _, class in ipairs({"encart", "recommandation", "proposition"}) do
+    if div.classes:includes(class) then
+      options = "assises " .. class
+      break
+    end
+  end
+  if not options then
+    return nil
+  end
+
   local title = div.attributes.title
   if title and title ~= "" then
     local title_doc = pandoc.Pandoc({pandoc.Plain({pandoc.Str(title)})})

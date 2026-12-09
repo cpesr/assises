@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 
 from assises_doc_maker import data_paths, require_file, read_json
-from assises_log import get_logger
+from .assises_log import get_logger
 
 
 logger = get_logger(__name__)
@@ -14,9 +14,18 @@ def concat_md(root_id, init_depth=0, init_root=True, strip_heading_numbers=False
     tree = read_json(paths["tree"])
     chunks = []
 
-    heading_pattern = re.compile(r"^( {0,3})(#{1,6})([ \t]+)(.*)$")
+    box_classes = {
+        "Encart": "encart",
+        "Recommandation": "recommandation",
+        "Proposition": "proposition",
+    }
+    box_labels = "|".join(box_classes)
+    box_separator = r"[ \t]+[—-]"
+    heading_pattern = re.compile(
+        rf"^( {{0,3}})(#{{1,6}})([ \t]+|(?=(?:{box_labels}){box_separator}(?:[ \t]|$)))(.*)$"
+    )
+    box_pattern = re.compile(rf"^({box_labels}){box_separator}(?:[ \t]+(.*?))?\s*$")
     heading_number_pattern = re.compile(r"^\d\S*[ \t]+")
-    encart_pattern = re.compile(r"^Encart[ \t]+[—-][ \t]+(.+?)\s*$")
     fence_pattern = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")
     title_line_pattern = re.compile(r"^#\s+(.+?)\s*$")
     author_line_pattern = re.compile(
@@ -56,7 +65,7 @@ def concat_md(root_id, init_depth=0, init_root=True, strip_heading_numbers=False
         title_idx = next_non_empty_index(0)
         if title_idx is not None:
             first_match = title_line_pattern.match(lines[title_idx])
-            if first_match and not encart_pattern.match(first_match.group(1)):
+            if first_match and not box_pattern.match(first_match.group(1)):
                 extracted_title = first_match.group(1).strip()
                 consume_heading = True
             else:
@@ -101,7 +110,7 @@ def concat_md(root_id, init_depth=0, init_root=True, strip_heading_numbers=False
     def transform_headings(markdown, depth):
         lines = []
         open_fence = ""
-        in_encart = False
+        in_box = False
 
         for line in markdown.splitlines():
             fence_match = fence_pattern.match(line)
@@ -123,26 +132,28 @@ def concat_md(root_id, init_depth=0, init_root=True, strip_heading_numbers=False
                             lines.append(line)
                         continue
 
-                    if in_encart:
+                    if in_box:
                         lines.extend(["", ":::", ""])
-                        in_encart = False
+                        in_box = False
 
                     level = min(6, len(hashes) + depth)
                     if strip_heading_numbers:
                         title = heading_number_pattern.sub("", title, count=1)
-                    encart_match = encart_pattern.match(title)
-                    if encart_match:
-                        encart_title = re.sub(r"[ \t]+#+$", "", encart_match.group(1))
-                        encart_title = encart_title.replace("\\", "\\\\").replace('"', r'\"')
-                        lines.extend(["", f'::: {{.encart title="{encart_title}"}}', ""])
-                        in_encart = True
+                    box_match = box_pattern.match(title)
+                    if box_match:
+                        label, box_title = box_match.groups()
+                        box_title = re.sub(r"(?:^|[ \t]+)#+$", "", box_title or "")
+                        box_title = box_title.replace("\\", "\\\\").replace('"', r'\"')
+                        attributes = f' title="{box_title}"' if box_title else ""
+                        lines.extend(["", f"::: {{.{box_classes[label]}{attributes}}}", ""])
+                        in_box = True
                     elif level > 0 and title.strip():
                         lines.append(indent + "#" * level + spacing + title)
                     continue
 
             lines.append(line)
 
-        if in_encart:
+        if in_box:
             lines.extend(["", ":::"])
 
         return "\n".join(lines)

@@ -2,7 +2,8 @@ from pathlib import Path
 import subprocess
 
 
-TMP_DIR = Path(__file__).resolve().parent / "tmp"
+PROJECT_DIR = Path(__file__).resolve().parent.parent
+TMP_DIR = PROJECT_DIR / "tmp"
 
 
 def markdown_to_latex(
@@ -16,9 +17,9 @@ def markdown_to_latex(
 ):
     markdown_file = Path(markdown_file).resolve()
     latex_file = Path(latex_file).resolve()
-    style_file = Path(__file__).resolve().parent / style_file
-    titlepage_file = Path(__file__).resolve().parent / titlepage_file
-    lua_filter_file = Path(__file__).resolve().parent / lua_filter_file
+    style_file = PROJECT_DIR / "rendu/latex" / style_file
+    titlepage_file = PROJECT_DIR / "rendu/latex" / titlepage_file
+    lua_filter_file = PROJECT_DIR / "rendu/filtres" / lua_filter_file
 
     cmd = [
         "pandoc",
@@ -112,9 +113,6 @@ def markdown_to_pdf(
 
 
 
-from pathlib import Path
-import subprocess
-
 
 def markdown_to_pdf_direct(
     markdown_file,
@@ -122,8 +120,6 @@ def markdown_to_pdf_direct(
     metadata_file=None,
     template_file=None,
 ):
-    base_dir = Path(__file__).resolve().parent
-
     markdown_file = Path(markdown_file).resolve()
     output_file = Path(output_file).resolve()
 
@@ -135,9 +131,9 @@ def markdown_to_pdf_direct(
         "--resource-path",
         str(document_dir),
         "--lua-filter",
-        str(base_dir / "encart.lua"),
+        str(PROJECT_DIR / "rendu/filtres/encart.lua"),
         "--include-in-header",
-        str(base_dir / "encart.tex"),
+        str(PROJECT_DIR / "rendu/latex/encart.tex"),
     ]
 
     # Le moteur PDF n'est utile que pour une sortie PDF
@@ -150,7 +146,7 @@ def markdown_to_pdf_direct(
         metadata_file = Path(metadata_file)
 
         if not metadata_file.is_absolute():
-            metadata_file = base_dir / metadata_file
+            metadata_file = PROJECT_DIR / metadata_file
 
         cmd += [
             "--defaults",
@@ -161,7 +157,7 @@ def markdown_to_pdf_direct(
         template_file = Path(template_file)
 
         if not template_file.is_absolute():
-            template_file = base_dir / template_file
+            template_file = PROJECT_DIR / template_file
 
         cmd += [
             "--template",
@@ -176,5 +172,5 @@ def markdown_to_pdf_direct(
     subprocess.run(
         cmd,
         check=True,
-        cwd=base_dir,
+        cwd=PROJECT_DIR,
     )

@@ -1,16 +1,19 @@
 import argparse
+from contextlib import contextmanager
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import time
 import re
 
 import requests
 
-from doc_md import document_to_markdown
-from md_pdf import markdown_to_pdf, markdown_to_pdf_direct
-from assises_log import configure_logging, get_logger
+from pyadm.doc_md import document_to_markdown
+from pyadm.md_pdf import PROJECT_DIR, markdown_to_pdf_direct
+from pyadm.assises_log import configure_logging, get_logger
 
 logger = get_logger(__name__)
+DOCUMENTS_DIR = PROJECT_DIR / "documents"
 
 
 def data_paths(root_id):
@@ -22,7 +25,6 @@ def data_paths(root_id):
         "img": base / "img",
         "md": base / "md",
         "document_md": base / "document.md",
-        "document_pdf": base / "document.pdf",
         "document_tex": base / "document.tex",
     }
 
@@ -64,7 +66,7 @@ def normalize_tree_titles(tree):
 
 
 def retrieve_tree(root_id):
-    from doc_api import build_document_tree, docs_session
+    from pyadm.doc_api import build_document_tree, docs_session
 
     paths = data_paths(root_id)
     session = docs_session()
@@ -75,7 +77,7 @@ def retrieve_tree(root_id):
 
 
 def retrieve_docs(root_id, mode="all", doc_ids=None):
-    from doc_api import docs_session, get_document, iter_tree_ids
+    from pyadm.doc_api import docs_session, get_document, iter_tree_ids
 
     paths = data_paths(root_id)
     require_file(paths["tree"])
@@ -149,7 +151,7 @@ def retrieve_docs(root_id, mode="all", doc_ids=None):
 
 
 def retrieve_images(root_id):
-    from doc_api import (
+    from pyadm.doc_api import (
         docs_session,
         download_image,
         image_id_from_url,
@@ -186,7 +188,7 @@ def retrieve_images(root_id):
 
 
 def convert_docs_to_md(root_id):
-    from doc_api import image_id_from_url, iter_tree_ids
+    from pyadm.doc_api import image_id_from_url, iter_tree_ids
 
     paths = data_paths(root_id)
     require_file(paths["tree"])
@@ -214,17 +216,71 @@ def convert_docs_to_md(root_id):
 
 
 
+def load_config(path):
+    from yaml import safe_load
+
+    require_file(path)
+    config = safe_load(path.read_text(encoding="utf-8"))
+    if config is None:
+        config = {}
+    if not isinstance(config, dict):
+        raise ValueError(f"{path}: la configuration YAML doit être une table.")
+    if "docs" not in config and "pandoc" not in config:
+        return {}, config, False
+
+    docs = config.get("docs", {})
+    defaults = config.get("pandoc", {})
+    if not isinstance(docs, dict) or not isinstance(defaults, dict):
+        raise ValueError(f"{path}: docs et pandoc doivent être des tables YAML.")
+    return docs, defaults, True
+
+
+@contextmanager
+def pandoc_defaults(path, defaults, nested):
+    if not nested:
+        yield path
+        return
+
+    from yaml import safe_dump
+
+    with TemporaryDirectory() as temp_dir:
+        defaults_path = Path(temp_dir) / "pandoc.yaml"
+        # Pandoc interprète ${.} par rapport au fichier de configuration.
+        source_dir = path.resolve().parent
+        defaults_path.write_text(
+            safe_dump(defaults, allow_unicode=True).replace("${.}", str(source_dir)),
+            encoding="utf-8",
+        )
+        yield defaults_path
+
+
 def convert_pdf(root_id, metadata_file="assises.yaml"):
     paths = data_paths(root_id)
     require_file(paths["document_md"])
-    metadata_path = Path(__file__).with_name(metadata_file)
-    require_file(metadata_path)
+    metadata_path = DOCUMENTS_DIR / metadata_file
+    _, defaults, nested = load_config(metadata_path)
 
-    markdown_to_pdf(
-        paths["document_md"],
-        paths["document_pdf"],
-        metadata_file=metadata_path,
-    )
+    name = defaults.get("output-file", "document.pdf")
+    if (
+        not isinstance(name, str)
+        or Path(name).name != name
+        or Path(name).suffix.lower() != ".pdf"
+    ):
+        raise ValueError(f"{metadata_path}: output-file doit être un nom de fichier PDF.")
+
+    pdf_dir = PROJECT_DIR / "pdf"
+    pdf_dir.mkdir(exist_ok=True)
+    with (
+        TemporaryDirectory(dir=pdf_dir) as temp_dir,
+        pandoc_defaults(metadata_path, defaults, nested) as defaults_path,
+    ):
+        temporary_pdf = Path(temp_dir) / name
+        markdown_to_pdf_direct(
+            paths["document_md"],
+            temporary_pdf,
+            metadata_file=defaults_path,
+        )
+        temporary_pdf.replace(pdf_dir / name)
 
 
 def parse_retrieve_docs_args(values):
@@ -239,9 +295,61 @@ def parse_retrieve_docs_args(values):
     return mode, doc_ids
 
 
+def apply_docs_config(parser, args, docs):
+    action_flags = ("retrieve_tree", "retrieve_images", "md", "pdf", "tex")
+    modifiers = ("no_root", "strip_heading_numbers")
+    known_keys = {
+        key.replace("_", "-")
+        for key in (*action_flags, *modifiers, "root_id", "retrieve_docs", "concat_md")
+    }
+    unknown_keys = docs.keys() - known_keys
+    if unknown_keys:
+        parser.error(f"options inconnues dans docs : {', '.join(sorted(map(str, unknown_keys)))}")
+
+    for key in (*action_flags, *modifiers):
+        value = docs.get(key.replace("_", "-"), False)
+        if not isinstance(value, bool):
+            parser.error(f"docs.{key.replace('_', '-')} doit être un booléen.")
+
+    root_id = docs.get("root-id")
+    if root_id is not None and (not isinstance(root_id, str) or not root_id.strip()):
+        parser.error("docs.root-id doit être un identifiant non vide.")
+    if args.root_id is None:
+        args.root_id = root_id
+
+    depth = docs.get("concat-md")
+    if depth is not None and type(depth) is not int:
+        parser.error("docs.concat-md doit être une profondeur entière.")
+
+    retrieve = docs.get("retrieve-docs", False)
+    if retrieve is True:
+        retrieve = []
+    elif isinstance(retrieve, str) and retrieve in {"all", "resume"}:
+        retrieve = [retrieve]
+    elif retrieve is False:
+        retrieve = None
+    elif not isinstance(retrieve, list) or not all(isinstance(item, str) for item in retrieve):
+        parser.error("docs.retrieve-docs attend all, resume, un booléen ou une liste de chaînes.")
+
+    # Une étape explicite permet de relancer uniquement le traitement demandé.
+    if not (
+        any(getattr(args, key) for key in action_flags)
+        or args.retrieve_docs is not None
+        or args.concat_md is not None
+    ):
+        for key in action_flags:
+            setattr(args, key, docs.get(key.replace("_", "-"), False))
+        args.retrieve_docs = retrieve
+        args.concat_md = depth
+
+    for key in modifiers:
+        setattr(args, key, getattr(args, key) or docs.get(key.replace("_", "-"), False))
+
+
 def parse_args():
     parser = argparse.ArgumentParser()
-    parser.add_argument("root_id")
+    parser.add_argument("root_id", nargs="?")
+    parser.add_argument("--config", metavar="FICHIER.yaml", help="charge les étapes docs et les réglages Pandoc")
     parser.add_argument("--retrieve-tree", action="store_true")
     parser.add_argument(
         "--retrieve-docs",
@@ -250,7 +358,7 @@ def parse_args():
     )
     parser.add_argument("--retrieve-images", action="store_true")
     parser.add_argument("--md", action="store_true")
-    parser.add_argument("--concat-md", nargs="?", default=0, const=0,
+    parser.add_argument("--concat-md", nargs="?", const=0, type=int,
                         metavar="initial_depth",
                         help="concatene les documents markdown en un seul fichier; initial_depth optionnel (par defaut: 0)")
     parser.add_argument("--no-root", action="store_true", help="le premier document n'est pas le document racine (utilise avec --concat-md)")
@@ -259,13 +367,26 @@ def parse_args():
         action="store_true",
         help="supprime le premier mot des titres Markdown s'il commence par un chiffre (avec --concat-md)",
     )
-    parser.add_argument("--pdf", nargs="?", default=None, const="assises.yaml", 
-                        metavar="METADATA_FILE",
-                        help="produit un pdf a partir du markdown concatene; METADATA_FILE optionnel (par defaut: assises.yaml)")
-    parser.add_argument("--tex", nargs="?", default=None, const="assises.yaml", 
-                        metavar="METADATA_FILE",
-                        help="produit un tex a partir du markdown concatene; METADATA_FILE optionnel (par defaut: assises.yaml)")    
-    return parser.parse_args()
+    parser.add_argument("--pdf", nargs="?", const=True, metavar="FICHIER.yaml",
+                        help="produit un PDF; utilise le YAML de --config si aucun fichier n'est indiqué")
+    parser.add_argument("--tex", nargs="?", const=True, metavar="FICHIER.yaml",
+                        help="produit le LaTeX; utilise le YAML de --config si aucun fichier n'est indiqué")
+    args = parser.parse_args()
+    if args.config:
+        from yaml import YAMLError
+
+        try:
+            docs, _, _ = load_config(DOCUMENTS_DIR / args.config)
+        except (OSError, ValueError, YAMLError) as exc:
+            parser.error(str(exc))
+        apply_docs_config(parser, args, docs)
+    if args.root_id is None:
+        parser.error("indiquez un identifiant racine ou définissez docs.root-id dans le YAML de --config.")
+    if args.pdf is True:
+        args.pdf = args.config or "assises.yaml"
+    if args.tex is True:
+        args.tex = args.config or "assises.yaml"
+    return args
 
 
 def main():
@@ -287,28 +408,27 @@ def main():
         retrieve_images(args.root_id)
     if args.md:
         convert_docs_to_md(args.root_id)
-    if args.concat_md:
-        from concat_md import concat_md
+    if args.concat_md is not None:
+        from pyadm.concat_md import concat_md
         concat_md(
             args.root_id,
-            init_depth=int(args.concat_md),
+            init_depth=args.concat_md,
             init_root=not args.no_root,
             strip_heading_numbers=args.strip_heading_numbers,
         )
     if args.pdf:
-        metadata_path = Path(__file__).with_name(args.pdf)
-        markdown_to_pdf_direct(
-            data_paths(args.root_id)["document_md"],
-            data_paths(args.root_id)["document_pdf"],
-            metadata_file=metadata_path,
-        )
+        convert_pdf(args.root_id, args.pdf)
     if args.tex:
-        metadata_path = Path(__file__).with_name(args.tex)
-        markdown_to_pdf_direct(
-            data_paths(args.root_id)["document_md"],
-            data_paths(args.root_id)["document_tex"],
-            metadata_file=metadata_path,
-        )
+        metadata_path = DOCUMENTS_DIR / args.tex
+        _, defaults, nested = load_config(metadata_path)
+        with pandoc_defaults(metadata_path, defaults, nested) as defaults_path:
+            paths = data_paths(args.root_id)
+            markdown_to_pdf_direct(
+                paths["document_md"],
+                paths["document_tex"],
+                metadata_file=defaults_path,
+            )
+
 
 
 if __name__ == "__main__":
