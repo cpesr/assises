@@ -7,6 +7,7 @@
 \definecolor{propositionpurple}{HTML}{654070}
 \colorlet{propositionsubsidiairepurple}{propositionpurple!78!white}
 \definecolor{amendementorange}{HTML}{854321}
+\colorlet{amendementorangeclair}{amendementorange!78!white}
 \definecolor{chantierprospectifblue}{HTML}{24555F}
 
 \tcbset{
@@ -24,6 +25,15 @@
   assises recommandation-subsidiaire/.style={assises box=recommandationsubsidiairegreen},
   assises proposition/.style={assises box=propositionpurple},
   assises proposition-subsidiaire/.style={assises box=propositionsubsidiairepurple},
-  assises amendement/.style={assises box=amendementorange},
+  assises amendement/.style={assises box=amendementorangeclair},
+  assises recommandation-amendement/.style={assises box=amendementorange},
   assises chantier-prospectif/.style={assises box=chantierprospectifblue},
+  assises recap/.style={
+    unbreakable,
+    colback=tcbcolframe,
+    coltext=white,
+    fontupper=\bfseries,
+    top=0pt,
+    bottom=0pt,
+  },
 }

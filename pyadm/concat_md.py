@@ -25,6 +25,7 @@ def concat_md(
         "Proposition": "proposition",
         "Proposition subsidiaire": "proposition-subsidiaire",
         "Amendement": "amendement",
+        "Recommandation-amendement": "recommandation-amendement",
         "Chantier prospectif": "chantier-prospectif",
     }
     box_labels = "|".join(box_classes)
@@ -35,6 +36,7 @@ def concat_md(
     )
     heading_number_pattern = re.compile(r"^\d\S*[ \t]+")
     fence_pattern = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")
+    recap_pattern = re.compile(r"^ {0,3}:{3,}[ \t]+\{\.recap(?=[ \t}])")
     title_line_pattern = re.compile(r"^#\s+(.+?)\s*$")
     author_line_pattern = re.compile(
         r"^(?:\*\*|\*|__|_)?\s*[Pp]ar\s+(.+?)\s*(?:\*\*|\*|__|_)?\s*$"
@@ -136,7 +138,7 @@ def concat_md(
                 continue
 
             if not open_fence:
-                if line.rstrip() == r"\newpage":
+                if line.rstrip() == r"\newpage" or recap_pattern.match(line):
                     close_boxes(1)
 
                 match = heading_pattern.match(line)

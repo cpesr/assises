@@ -94,7 +94,7 @@ Pour les rapports GTPLF et GTPS, la couverture utilise directement les champs `t
 
 ## Encadrés dans le Markdown
 
-Les blocs `.encart`, `.recommandation`, `.recommandation-subsidiaire`, `.proposition`, `.proposition-subsidiaire`, `.amendement` et `.chantier-prospectif` deviennent des encadrés LaTeX `tcolorbox` dans les exports `--tex` et `--pdf`. Ils apparaissent respectivement en bleu, en vert, en vert clair, en violet, en violet clair, en orange foncé et en bleu pétrole. La barre de titre affiche le type et son numéro, suivis du titre si celui-ci est renseigné, comme dans « Recommandation 1 : Pérenniser les archives ». Chaque type a son propre compteur, qui repart à 1 après chaque titre Markdown de niveau 1 (`#`). Le contenu accepte la mise en forme Markdown et peut s’étendre sur plusieurs pages. Le PDF requiert le paquet LaTeX `tcolorbox`.
+Les blocs `.encart`, `.recommandation`, `.recommandation-subsidiaire`, `.proposition`, `.proposition-subsidiaire`, `.amendement` et `.chantier-prospectif` deviennent des encadrés LaTeX `tcolorbox` dans les exports `--tex` et `--pdf`. Ils apparaissent respectivement en bleu, en vert, en vert clair, en violet, en violet clair, en orange clair et en bleu pétrole. La barre de titre affiche le type et son numéro, suivis du titre si celui-ci est renseigné, comme dans « Recommandation 1 : Pérenniser les archives ». Chaque type a son propre compteur par chapitre. Le numéro affiché combine le numéro du chapitre et le rang de l’encadré, comme « Recommandation 2.3 ». Avec `top-level-division: part`, les titres `##` ouvrent les chapitres. Dans un document qui commence par des chapitres ou des sections, ce sont les titres `#`. Les encadrés avant le premier chapitre ou sous un chapitre sans numéro affichent leur rang seul. Le contenu accepte la mise en forme Markdown et peut s’étendre sur plusieurs pages. Le PDF requiert le paquet LaTeX `tcolorbox`.
 
 ```markdown
 ::: {.encart title="Risque de perte de données"}
@@ -107,3 +107,21 @@ Lors de `--concat-md`, les titres `### Encart — Risque de perte de données`, 
 Le titre `# Recommandation subsidiaire — Titre` ouvre un bloc `.recommandation-subsidiaire`. La graphie `Recommandation subsidaire` est également reconnue.
 
 Les titres déjà numérotés comme `### 1.3.3. Proposition 3 — Créer un comité` ou `#### 2.1.1.1. Amendement - Amendement de suppressions coordonnées` sont également reconnus. Les numéros du titre source sont remplacés par celui du compteur de l’encadré.
+
+### Récapituler les encadrés
+
+Placez un bloc vide `.recap` à l’endroit où vous souhaitez afficher le récapitulatif.
+
+```markdown
+::: {.recap types="proposition, proposition-subsidiaire"}
+:::
+```
+
+Sans attribut `types`, le récapitulatif inclut tous les types d’encadrés. Il reprend, dans l’ordre du document, la couleur, le titre et le numéro de chaque encadré sélectionné. Chaque barre de titre mène à l’encadré d’origine dans le PDF.
+
+Ajoutez `contenu="oui"` pour inclure aussi le corps des encadrés.
+
+```markdown
+::: {.recap types="proposition, proposition-subsidiaire" contenu="oui"}
+:::
+```
