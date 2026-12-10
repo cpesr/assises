@@ -15,7 +15,8 @@
 
 \coverbackground
 
-\coverheader{RAPPORT D’INFORMATION À LA REPRÉSENTATION NATIONALE}
+\providecommand{\coverheadertext}{RAPPORT D’INFORMATION À LA REPRÉSENTATION NATIONALE}
+\coverheader{\coverheadertext}
 
 % ============================================================
 % TITRE
@@ -88,6 +89,6 @@
 
 \clearpage
 
-\input{rendu/latex/participants.tex}
-
-\clearpage
+\ifdefined\coveromitparticipants\else
+  \input{rendu/latex/participants.tex}
+\fi

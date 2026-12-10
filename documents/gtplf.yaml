@@ -44,13 +44,11 @@ pandoc:
     - rendu/latex/gtplf-style.tex
     - rendu/latex/cover-style.tex
 
-  include-before-body:
-    - rendu/latex/gtplf-frontpage-bis.tex
-
   #include-after-body:
   #  - rendu/latex/gtplf-backpage.tex
 
   filters:
+    - rendu/filtres/cover-header.lua
     - rendu/filtres/backpage.lua
 
   #top-level-division: section

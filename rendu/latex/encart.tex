@@ -1,6 +1,13 @@
 \usepackage{tcolorbox}
 \tcbuselibrary{breakable}
 
+\newif\ifassisesencart
+\AddToHook{cmd/itemize/after}{%
+  \ifassisesencart
+    \advance\itemsep by -\glueexpr(\itemsep+\parsep)/2\relax
+  \fi
+}
+
 \definecolor{encartblue}{HTML}{162941}
 \definecolor{recommandationgreen}{HTML}{245847}
 \colorlet{recommandationsubsidiairegreen}{recommandationgreen!78!white}
@@ -14,6 +21,7 @@
   assises box/.style={
     breakable,
     parbox=false,
+    before upper=\assisesencarttrue,
     colback=#1!6!white,
     colframe=#1,
     colbacktitle=#1,
