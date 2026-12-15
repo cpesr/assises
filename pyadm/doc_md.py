@@ -123,6 +123,14 @@ def blocks_to_markdown(blocks, indent=0, image_url_mapper=None):
         elif block_type == "pageBreak":
             output.append("\n\\newpage\n")
 
+        elif block_type == "callout":
+            output.append("::: {.callout}\n")
+            if content:
+                output.append(f"{content}\n")
+            if children:
+                output.append(blocks_to_markdown(children, indent, image_url_mapper))
+            output.append(":::")
+
         elif block_type == "quote":
             lines = content.splitlines() or [""]
             output.append("\n".join(f"> {line}" for line in lines))

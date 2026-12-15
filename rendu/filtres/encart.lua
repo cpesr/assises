@@ -137,6 +137,9 @@ function Pandoc(doc)
   return doc:walk({
     traverse = "topdown",
     Div = function(div)
+      if div.classes:includes("callout") then
+        return render_box(div.content, {class = "callout"}, "Avertissement")
+      end
       local original = entries[tonumber(div.attributes[entry_attribute])]
       if original then
         return render_box(div.content, original, original.title, original.anchor)
